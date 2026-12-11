@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <div id="quiz"></div>
+  <button id="submitBtn" onclick="submitTest()">Submit Test</button>
+  <div id="result"></div>
+
+<script>
+const questions = [
+  { q: "2 + 2 = ?", options: ["3", "4", "5"], answer: 1 },
+  { q: "Capital of France?", options: ["London", "Berlin", "Paris"], answer: 2 }
+];
+
+// Build (or rebuild) the quiz
+function buildQuiz() {
+  document.getElementById("quiz").innerHTML = "";
+  document.getElementById("result").innerHTML = "";
+  document.getElementById("quiz").style.display = "block";
+  document.getElementById("submitBtn").style.display = "inline-block";
+
+  questions.forEach((item, qi) => {
+    document.getElementById("quiz").innerHTML +=
+      `<p><b>qi+1.{qi + 1}.qi+1.{item.q}</b></p>` +
+      item.options.map((opt, oi) =>
+        `<label><input type="radio" name="qqi"value="{qi}" value="qi"value="{oi}"> ${opt}</label><br>`
+      ).join("");
+  });
+}
+
+function submitTest() {
+  let score = 0, review = "";
+
+  questions.forEach((item, qi) => {
+    const sel = document.querySelector(`input[name="q${qi}"]:checked`);
+    const picked = sel ? Number(sel.value) : -1;
+    const correct = picked === item.answer;
+    if (correct) score++;
+
+    review += `<p style="color:${correct ? 'green' : 'red'}">
+      Qqi+1:{qi + 1}:qi+1:{item.q}<br>
+      Your answer: ${picked === -1 ? "Not answered" : item.options[picked]}<br>
+      Correct answer: ${item.options[item.answer]}
+    </p>`;
+  });
+
+  // Hide questions + submit button, show ONLY the review
+  document.getElementById("quiz").style.display = "none";
+  document.getElementById("submitBtn").style.display = "none";
+
+  document.getElementById("result").innerHTML =
+    `<h2>Score: score/{score}/score/{questions.length}</h2>` +
+    review +
+    `<button onclick="buildQuiz()">Retake Test</button>`;
+}
+
+// Start
+buildQuiz();
+</script>
+</body>
+</html>
+
