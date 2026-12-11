@@ -84,7 +84,7 @@ export default function Auth({ onLogin }) {
         fontWeight: "bold", letterSpacing: "1px", marginBottom: "36px",
         border: "1px solid rgba(255,255,255,0.25)",
       }}>
-        ⚡ AI-POWERED ACADEMIA-INDUSTRY BRIDGE
+        🎓 LEARN · BUILD · CONNECT
       </div>
 
       <div style={{
@@ -115,7 +115,8 @@ export default function Auth({ onLogin }) {
               <label style={labelStyle}>I am a...</label>
               <select style={inputStyle} value={role} onChange={(e) => setRole(e.target.value)}>
                 <option value="student">🎓 Student</option>
-                <option value="company">🏢 Company</option>
+                <option value="faculty">🧑‍🏫 Faculty</option>
+                <option value="company">🏢 Industry / Company</option>
               </select>
             </>
           )}

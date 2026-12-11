@@ -9,8 +9,11 @@ export default function Matches() {
   const [appliedIds, setAppliedIds] = useState(new Set());
 
   useEffect(() => {
-    apiGet("/matches")
-      .then(setMatches)
+    Promise.all([apiGet("/matches"), apiGet("/applications").catch(() => [])])
+      .then(([opportunities, applications]) => {
+        setMatches(opportunities);
+        setAppliedIds(new Set(applications.map((application) => application.opportunity_id)));
+      })
       .catch((error) => setMessage(error.message))
       .finally(() => setLoading(false));
   }, []);

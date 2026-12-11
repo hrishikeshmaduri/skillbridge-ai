@@ -21,6 +21,14 @@ export function apiPost(path, body = {}) {
   return request(path, { method: "POST", body: JSON.stringify(body) });
 }
 
+export function apiPut(path, body = {}) {
+  return request(path, { method: "PUT", body: JSON.stringify(body) });
+}
+
+export function apiDelete(path) {
+  return request(path, { method: "DELETE" });
+}
+
 export function apiGet(path) {
   return request(path);
 }
@@ -31,8 +39,9 @@ export function saveUser(user) {
 }
 
 export function getUser() {
+  const storedRole = localStorage.getItem("role");
   return {
-    role: localStorage.getItem("role"),
+    role: ({ academician: "faculty", industry: "company" }[storedRole] || storedRole),
     name: localStorage.getItem("name"),
   };
 }

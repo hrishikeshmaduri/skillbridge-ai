@@ -1,141 +1,67 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import "./App.css";
 import Auth from "./Auth";
 import Skills from "./Skills";
 import Industry from "./Industry";
 import Matches from "./Matches";
+import Institution from "./Institution";
+import CareerPlan from "./CareerPlan";
+import Portfolio from "./Portfolio";
+import Profile from "./Profile";
+import Applications from "./Applications";
+import CompanyApplicants from "./CompanyApplicants";
+import Assessments from "./Assessments";
 import { getUser, clearUser, apiGet, apiPost } from "./api";
 
-function StatCard({ icon, value, label, color }) {
-  return (
-    <div style={{
-      background: "white", borderRadius: "14px", padding: "22px 28px",
-      boxShadow: "0 2px 10px rgba(0,0,0,0.07)", textAlign: "center", minWidth: "150px",
-    }}>
-      <div style={{ fontSize: "34px" }}>{icon}</div>
-      <div style={{ fontSize: "32px", fontWeight: "bold", color: color }}>{value}</div>
-      <div style={{ color: "#888", fontSize: "14px" }}>{label}</div>
-    </div>
-  );
-}
+const STUDENT_TABS = [
+  ["home", "Overview"], ["skills", "Skills"], ["assessments", "Assessments"], ["career", "Career plan"],
+  ["portfolio", "Portfolio"], ["opportunities", "Opportunities"], ["applications", "Applications"], ["profile", "Profile"],
+];
+const COMPANY_TABS = [["opportunities", "Post opportunities"], ["applicants", "Applicants"]];
 
-function StudentHome({ name }) {
-  const [skills, setSkills] = useState([]);
-  const [opportunityCount, setOpportunityCount] = useState(0);
-
+function Dashboard({ user, onLogout }) {
+  const [tab, setTab] = useState(() => user.role === "faculty" ? "faculty" : user.role === "company" ? "opportunities" : "home");
+  const [overview, setOverview] = useState({ skills: [], opportunities: 0 });
   useEffect(() => {
-    apiGet("/skills").then(setSkills).catch(() => {});
-    apiGet("/opportunities").then((data) => setOpportunityCount(data.length)).catch(() => {});
-  }, []);
+    if (user.role === "student") Promise.all([apiGet("/skills"), apiGet("/opportunities")])
+      .then(([skills, opportunities]) => setOverview({ skills, opportunities: opportunities.length }))
+      .catch(() => {});
+  }, [user.role]);
 
-  const avg = skills.length > 0
-    ? Math.round(skills.reduce((sum, s) => sum + s.level, 0) / skills.length)
-    : 0;
-  return (
-    <div style={{ padding: "36px", maxWidth: "900px", margin: "0 auto" }}>
-      <h1 style={{ color: "#764ba2", marginBottom: "4px" }}>Welcome back, {name}! 👋</h1>
-      <p style={{ color: "#888", marginTop: 0 }}>Your skill journey at a glance.</p>
+  const tabs = user.role === "student" ? STUDENT_TABS : user.role === "company" ? COMPANY_TABS : [["faculty", "Faculty workspace"]];
+  const average = overview.skills.length ? Math.round(overview.skills.reduce((sum, row) => sum + Number(row.level || 0), 0) / overview.skills.length) : 0;
+  const roleLabels = { student: "Student", faculty: "Faculty", company: "Industry" };
+  return <div className="app-shell">
+    <header className="topbar"><a className="brand" href="#home" onClick={(e) => { e.preventDefault(); setTab("home"); }}>🌉 <span>SkillBridge</span></a>
+      <nav className="main-nav" aria-label="Main navigation">{tabs.map(([id, label]) => <button key={id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}>{label}</button>)}</nav>
+      <div className="account-menu"><span className="account-name">{user.name}<small>{roleLabels[user.role] || user.role}</small></span><button className="quiet-button" onClick={onLogout}>Log out</button></div>
+    </header>
 
-      <div style={{ display: "flex", gap: "18px", flexWrap: "wrap", margin: "24px 0" }}>
-        <StatCard icon="🎯" value={skills.length} label="Skills Added" color="#764ba2" />
-        <StatCard icon="📈" value={avg + "%"} label="Average Level" color="#43a047" />
-        <StatCard icon="💼" value={opportunityCount} label="Open Opportunities" color="#fb8c00" />
-      </div>
-
-      <div style={{ background: "white", borderRadius: "14px", padding: "24px", boxShadow: "0 2px 10px rgba(0,0,0,0.07)" }}>
-        <h3 style={{ color: "#764ba2", margin: "0 0 12px 0" }}>Top Skills</h3>
-        {skills.length === 0 ? (
-          <p style={{ color: "#888" }}>No skills yet — go to My Skills and add some! 🎯</p>
-        ) : (
-          skills.slice(0, 5).map((s) => (
-            <div key={s.skill_name} style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "10px" }}>
-              <div style={{ width: "160px", fontWeight: "bold" }}>{s.skill_name}</div>
-              <div style={{ flex: 1, background: "#eee", borderRadius: "6px", height: "12px", overflow: "hidden" }}>
-                <div style={{ width: s.level + "%", height: "100%", background: "#764ba2", borderRadius: "6px" }} />
-              </div>
-              <div style={{ width: "44px", textAlign: "right", fontWeight: "bold" }}>{s.level}%</div>
-            </div>
-          ))
-        )}
-      </div>
-    </div>
-  );
+    {tab === "home" && user.role === "student" && <main className="page home-page"><section className="welcome-banner"><div><p className="eyebrow">YOUR LEARNING JOURNEY</p><h1>Welcome back, {user.name}</h1><p>Build evidence of your skills, understand your next steps, and connect with relevant opportunities.</p></div><button className="light-button" onClick={() => setTab("career")}>View career plan →</button></section>
+      <div className="metric-grid"><Metric label="Skills in your profile" value={overview.skills.length} /><Metric label="Average skill level" value={`${average}%`} /><Metric label="Open opportunities" value={overview.opportunities} /></div>
+      <section className="panel"><div className="section-heading"><div><h2>Current skill profile</h2><p className="muted">Quiz results replace self-reported levels for the same skill.</p></div><button className="text-button" onClick={() => setTab("skills")}>Manage skills →</button></div>
+        {overview.skills.length === 0 ? <p className="empty-state">Add skills or take an assessment to start building your profile.</p> : <div className="skill-bars">{overview.skills.slice(0, 6).map((skill) => <div className="skill-bar-row" key={skill.id}><b>{skill.skill_name}</b><div className="progress-track"><span style={{ width: `${Math.max(0, Math.min(100, skill.level))}%` }} /></div><span>{skill.level}%</span></div>)}</div>}
+      </section>
+      <section className="panel"><h2>Progress loop</h2><div className="progress-loop"><span>Assess</span><i>→</i><span>Find skill gaps</span><i>→</i><span>Learn and build</span><i>→</i><span>Reassess</span></div></section>
+    </main>}
+    {tab === "skills" && user.role === "student" && <Skills />}
+    {tab === "assessments" && user.role === "student" && <Assessments />}
+    {tab === "career" && user.role === "student" && <CareerPlan />}
+    {tab === "portfolio" && user.role === "student" && <Portfolio />}
+    {tab === "opportunities" && user.role === "student" && <Matches />}
+    {tab === "applications" && user.role === "student" && <Applications />}
+    {tab === "profile" && user.role === "student" && <Profile />}
+    {tab === "opportunities" && user.role === "company" && <Industry />}
+    {tab === "applicants" && user.role === "company" && <CompanyApplicants />}
+    {(tab === "faculty" || user.role === "faculty") && <Institution />}
+  </div>;
 }
 
-function Dashboard({ onLogout }) {
-  const user = getUser();
-  const [tab, setTab] = useState("home");
-  const roleNames = {
-    student: "Student",
-    company: "Company",
-  };
-
-  const linkStyle = (active) => ({
-    padding: "10px 18px", borderRadius: "8px", cursor: "pointer",
-    background: active ? "rgba(255,255,255,0.2)" : "transparent",
-    fontWeight: active ? "bold" : "normal",
-    border: "none", color: "white", fontSize: "15px",
-  });
-
-  const studentTabs = [
-    { id: "home", label: "Home" },
-    { id: "skills", label: "My Skills" },
-    { id: "matches", label: "💼 Opportunities" },
-  ];
-  const companyTabs = [
-    { id: "home", label: "Home" },
-    { id: "post", label: "Post Opportunity" },
-  ];
-  const tabs = user.role === "student" ? studentTabs
-    : user.role === "company" ? companyTabs
-    : [{ id: "home", label: "Home" }];
-
-  return (
-    <div style={{ minHeight: "100vh", fontFamily: "Arial, sans-serif", background: "#f4f5f7" }}>
-      <div style={{
-        background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)", color: "white",
-        padding: "14px 32px", display: "flex", justifyContent: "space-between", alignItems: "center",
-        boxShadow: "0 2px 12px rgba(0,0,0,0.15)",
-      }}>
-        <h2 style={{ margin: 0 }}>🌉 SkillBridge Portal</h2>
-        <div style={{ display: "flex", gap: "8px" }}>
-          {tabs.map((t) => (
-            <button key={t.id} style={linkStyle(tab === t.id)} onClick={() => setTab(t.id)}>
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-          <span>{user.name} ({roleNames[user.role] || user.role})</span>
-          <button onClick={onLogout} style={{
-            padding: "8px 16px", borderRadius: "8px", border: "none",
-            cursor: "pointer", fontWeight: "bold",
-          }}>Logout</button>
-        </div>
-      </div>
-
-      {tab === "home" && user.role === "student" && <StudentHome name={user.name} />}
-      {tab === "home" && user.role === "company" && (
-        <div style={{ padding: "40px", textAlign: "center" }}>
-          <h1>Welcome, {user.name}! 🎉</h1>
-          <p style={{ color: "#888" }}>Post opportunities for students to browse and apply to.</p>
-        </div>
-      )}
-      {tab === "skills" && user.role === "student" && <Skills />}
-      {tab === "matches" && user.role === "student" && <Matches />}
-      {tab === "post" && user.role === "company" && <Industry />}
-    </div>
-  );
-}
+function Metric({ label, value }) { return <article className="metric-card"><span>{label}</span><strong>{value}</strong></article>; }
 
 export default function App() {
-  const [user, setUser] = useState(getUser().role ? getUser() : null);
-  const handleLogout = async () => {
-    try { await apiPost("/logout"); } catch { /* Clear the local view even if the API is offline. */ }
-    finally {
-      clearUser();
-      setUser(null);
-    }
-  };
-  return user ? <Dashboard onLogout={handleLogout} /> : <Auth onLogin={setUser} />;
+  const [user, setUser] = useState(() => { const saved = getUser(); return saved.role ? saved : null; });
+  const handleLogout = async () => { try { await apiPost("/logout"); } catch { /* Clear the local view if the API is offline. */ } finally { clearUser(); setUser(null); } };
+  return user ? <Dashboard user={user} onLogout={handleLogout} /> : <Auth onLogin={setUser} />;
 }
 
